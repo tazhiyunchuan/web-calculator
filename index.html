@@ -3,246 +3,320 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>网页计算器</title>
+<title>生活计算器</title>
 <style>
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  }
-
+  * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     min-height: 100vh;
     display: flex;
     justify-content: center;
     align-items: center;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    padding: 20px;
+    padding: 16px;
   }
-
-  .calculator {
+  .app {
     background: #1e1e2e;
-    border-radius: 24px;
-    padding: 24px;
+    border-radius: 20px;
     width: 100%;
-    max-width: 360px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+    max-width: 420px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    overflow: hidden;
   }
-
+  .tabs {
+    display: flex;
+    background: #2a2a3e;
+  }
+  .tabs button {
+    flex: 1;
+    padding: 14px 8px;
+    border: none;
+    background: transparent;
+    color: #aaa;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .tabs button.active {
+    color: #fff;
+    background: #1e1e2e;
+    border-bottom: 3px solid #ff9f0a;
+  }
+  .view { padding: 20px; display: none; }
+  .view.active { display: block; }
   .display {
     background: #2a2a3e;
-    color: #ffffff;
-    font-size: 2.8rem;
+    color: #fff;
+    font-size: 2.4rem;
     text-align: right;
-    padding: 20px 24px;
-    border-radius: 16px;
-    margin-bottom: 20px;
-    min-height: 90px;
-    word-wrap: break-word;
+    padding: 18px 16px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    min-height: 72px;
     word-break: break-all;
-    overflow: hidden;
-    display: flex;
-    align-items: flex-end;
-    justify-content: flex-end;
   }
-
   .buttons {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
+    gap: 10px;
   }
-
-  button {
+  button.btn {
+    padding: 18px 0;
     border: none;
-    border-radius: 16px;
-    font-size: 1.5rem;
-    font-weight: 500;
-    padding: 20px 0;
+    border-radius: 12px;
+    font-size: 1.3rem;
     cursor: pointer;
-    transition: all 0.15s ease;
-    color: #ffffff;
-  }
-
-  button:active {
-    transform: scale(0.95);
-  }
-
-  .number, .dot {
     background: #3a3a52;
+    color: #fff;
   }
-
-  .number:hover, .dot:hover {
-    background: #4a4a66;
+  button.btn.op { background: #ff9f0a; color: #1e1e2e; }
+  button.btn.eq { background: #ff9f0a; color: #1e1e2e; grid-column: span 2; }
+  button.btn.clear { background: #a5a5a5; color: #1e1e2e; }
+  input, select {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    background: #2a2a3e;
+    color: #fff;
+    font-size: 16px;
+    margin: 8px 0;
   }
-
-  .operator {
-    background: #ff9f0a;
-    color: #1e1e2e;
+  .row { display: flex; gap: 10px; align-items: center; }
+  .row > * { flex: 1; }
+  .history-item {
+    background: #2a2a3e;
+    padding: 12px;
+    border-radius: 10px;
+    margin: 8px 0;
+    font-size: 14px;
+    color: #ddd;
   }
-
-  .operator:hover {
-    background: #ffb340;
-  }
-
-  .clear, .equal {
-    background: #a5a5a5;
-    color: #1e1e2e;
-  }
-
-  .clear:hover {
-    background: #c0c0c0;
-  }
-
-  .equal {
-    background: #ff9f0a;
-    color: #1e1e2e;
-  }
-
-  .equal:hover {
-    background: #ffb340;
-  }
-
-  .zero {
-    grid-column: span 2;
-  }
-
-  @media (max-width: 400px) {
-    .calculator {
-      padding: 16px;
-    }
-    .display {
-      font-size: 2.2rem;
-      padding: 16px;
-    }
-    button {
-      padding: 16px 0;
-      font-size: 1.3rem;
-    }
-  }
+  .history-item small { color: #888; }
 </style>
 </head>
 <body>
-  <div class="calculator">
+<div class="app">
+  <div class="tabs">
+    <button class="active" onclick="switchView('calc')">计算</button>
+    <button onclick="switchView('convert')">换算</button>
+    <button onclick="switchView('date')">日期</button>
+    <button onclick="switchView('history')">历史</button>
+  </div>
+
+  <!-- 计算 -->
+  <div id="calc" class="view active">
     <div class="display" id="display">0</div>
     <div class="buttons">
-      <button class="clear" onclick="clearDisplay()">C</button>
-      <button class="operator" onclick="appendOperator('/')">÷</button>
-      <button class="operator" onclick="appendOperator('*')">×</button>
-      <button class="operator" onclick="appendOperator('-')">−</button>
-
-      <button class="number" onclick="appendNumber('7')">7</button>
-      <button class="number" onclick="appendNumber('8')">8</button>
-      <button class="number" onclick="appendNumber('9')">9</button>
-      <button class="operator" onclick="appendOperator('+')">+</button>
-
-      <button class="number" onclick="appendNumber('4')">4</button>
-      <button class="number" onclick="appendNumber('5')">5</button>
-      <button class="number" onclick="appendNumber('6')">6</button>
-      <button class="equal" onclick="calculate()" style="grid-row: span 2;">=</button>
-
-      <button class="number" onclick="appendNumber('1')">1</button>
-      <button class="number" onclick="appendNumber('2')">2</button>
-      <button class="number" onclick="appendNumber('3')">3</button>
-
-      <button class="number zero" onclick="appendNumber('0')">0</button>
-      <button class="dot" onclick="appendDot()">.</button>
+      <button class="btn clear" onclick="clearAll()">C</button>
+      <button class="btn" onclick="toggleSign()">±</button>
+      <button class="btn" onclick="percent()">%</button>
+      <button class="btn op" onclick="setOp('/')">÷</button>
+      <button class="btn" onclick="inputNum('7')">7</button>
+      <button class="btn" onclick="inputNum('8')">8</button>
+      <button class="btn" onclick="inputNum('9')">9</button>
+      <button class="btn op" onclick="setOp('*')">×</button>
+      <button class="btn" onclick="inputNum('4')">4</button>
+      <button class="btn" onclick="inputNum('5')">5</button>
+      <button class="btn" onclick="inputNum('6')">6</button>
+      <button class="btn op" onclick="setOp('-')">−</button>
+      <button class="btn" onclick="inputNum('1')">1</button>
+      <button class="btn" onclick="inputNum('2')">2</button>
+      <button class="btn" onclick="inputNum('3')">3</button>
+      <button class="btn op" onclick="setOp('+')">+</button>
+      <button class="btn" style="grid-column:span 2" onclick="inputNum('0')">0</button>
+      <button class="btn" onclick="inputDot()">.</button>
+      <button class="btn eq" onclick="calculate()">=</button>
     </div>
   </div>
 
-  <script>
-    let currentInput = '0';
-    let previousInput = '';
-    let operator = null;
-    let shouldReset = false;
+  <!-- 换算 -->
+  <div id="convert" class="view">
+    <select id="unitType" onchange="updateUnits()">
+      <option value="length">长度</option>
+      <option value="weight">重量</option>
+      <option value="temp">温度</option>
+      <option value="area">面积</option>
+      <option value="volume">体积</option>
+    </select>
+    <div class="row">
+      <input type="number" id="fromVal" placeholder="输入数值" oninput="convert()">
+      <select id="fromUnit" onchange="convert()"></select>
+    </div>
+    <div class="row">
+      <input type="number" id="toVal" readonly>
+      <select id="toUnit" onchange="convert()"></select>
+    </div>
+    <button class="btn" style="width:100%;margin-top:10px" onclick="swapUnits()">⇄ 互换</button>
+  </div>
 
-    const display = document.getElementById('display');
+  <!-- 日期 -->
+  <div id="date" class="view">
+    <label>起始日期</label>
+    <input type="date" id="dateFrom">
+    <label>结束日期</label>
+    <input type="date" id="dateTo">
+    <button class="btn" style="width:100%;margin:10px 0" onclick="dateDiff()">计算相差天数</button>
+    <div id="dateResult" style="color:#fff;text-align:center;font-size:18px"></div>
+    <hr style="margin:16px 0;border-color:#333">
+    <label>加减天数</label>
+    <div class="row">
+      <input type="date" id="baseDate">
+      <input type="number" id="addDays" placeholder="天数" value="7">
+    </div>
+    <button class="btn" style="width:100%;margin-top:8px" onclick="dateAdd()">计算新日期</button>
+    <div id="dateAddResult" style="color:#fff;text-align:center;font-size:18px;margin-top:8px"></div>
+  </div>
 
-    function updateDisplay() {
-      display.textContent = currentInput;
-    }
+  <!-- 历史 -->
+  <div id="history" class="view">
+    <button class="btn clear" style="width:100%;margin-bottom:10px" onclick="clearHistory()">清空历史</button>
+    <div id="historyList"></div>
+  </div>
+</div>
 
-    function appendNumber(num) {
-      if (shouldReset) {
-        currentInput = num;
-        shouldReset = false;
-      } else if (currentInput === '0') {
-        currentInput = num;
-      } else {
-        currentInput += num;
-      }
-      updateDisplay();
-    }
+<script>
+const units = {
+  length: { m:1, km:1000, cm:0.01, mm:0.001, inch:0.0254, ft:0.3048, mile:1609.34 },
+  weight: { kg:1, g:0.001, lb:0.453592, oz:0.0283495 },
+  temp: { C: 'C', F: 'F', K: 'K' },
+  area: { m2:1, km2:1e6, ha:10000, acre:4046.86 },
+  volume: { L:1, mL:0.001, m3:1000, gal:3.78541 }
+};
 
-    function appendDot() {
-      if (shouldReset) {
-        currentInput = '0.';
-        shouldReset = false;
-      } else if (!currentInput.includes('.')) {
-        currentInput += '.';
-      }
-      updateDisplay();
-    }
+let current = '0', op = null, prev = null, reset = false;
+const display = document.getElementById('display');
 
-    function appendOperator(op) {
-      if (operator !== null && !shouldReset) {
-        calculate();
-      }
-      previousInput = currentInput;
-      operator = op;
-      shouldReset = true;
-    }
+function switchView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+  if (id === 'history') renderHistory();
+  if (id === 'convert') updateUnits();
+}
 
-    function calculate() {
-      if (operator === null || shouldReset) return;
+function inputNum(n) {
+  if (reset || current === '0') { current = n; reset = false; }
+  else current += n;
+  display.textContent = current;
+}
+function inputDot() {
+  if (reset) { current = '0.'; reset = false; }
+  else if (!current.includes('.')) current += '.';
+  display.textContent = current;
+}
+function setOp(o) {
+  if (op && !reset) calculate();
+  prev = parseFloat(current);
+  op = o;
+  reset = true;
+}
+function calculate() {
+  if (!op || reset) return;
+  const a = prev, b = parseFloat(current);
+  let r;
+  if (op === '+') r = a + b;
+  else if (op === '-') r = a - b;
+  else if (op === '*') r = a * b;
+  else if (op === '/') {
+    if (b === 0) { display.textContent = '错误'; setTimeout(clearAll, 800); return; }
+    r = a / b;
+  }
+  r = Math.round(r * 1e10) / 1e10;
+  addHistory('计算', `${a} ${op} ${b} = ${r}`);
+  current = String(r);
+  display.textContent = current;
+  op = null;
+  reset = true;
+}
+function clearAll() { current = '0'; op = null; prev = null; reset = false; display.textContent = '0'; }
+function toggleSign() { current = String(-parseFloat(current)); display.textContent = current; }
+function percent() { current = String(parseFloat(current)/100); display.textContent = current; }
 
-      const prev = parseFloat(previousInput);
-      const current = parseFloat(currentInput);
-      let result;
+// 换算
+function updateUnits() {
+  const type = document.getElementById('unitType').value;
+  const sel1 = document.getElementById('fromUnit');
+  const sel2 = document.getElementById('toUnit');
+  sel1.innerHTML = sel2.innerHTML = '';
+  Object.keys(units[type]).forEach(u => {
+    sel1.innerHTML += `<option>${u}</option>`;
+    sel2.innerHTML += `<option>${u}</option>`;
+  });
+  convert();
+}
+function convert() {
+  const type = document.getElementById('unitType').value;
+  const from = document.getElementById('fromUnit').value;
+  const to = document.getElementById('toUnit').value;
+  const val = parseFloat(document.getElementById('fromVal').value) || 0;
+  let result;
+  if (type === 'temp') {
+    let c = from === 'C' ? val : from === 'F' ? (val-32)*5/9 : val-273.15;
+    result = to === 'C' ? c : to === 'F' ? c*9/5+32 : c+273.15;
+  } else {
+    const base = val * units[type][from];
+    result = base / units[type][to];
+  }
+  document.getElementById('toVal').value = Math.round(result * 1e6) / 1e6;
+}
+function swapUnits() {
+  const a = document.getElementById('fromUnit'), b = document.getElementById('toUnit');
+  [a.value, b.value] = [b.value, a.value];
+  convert();
+}
 
-      switch (operator) {
-        case '+': result = prev + current; break;
-        case '-': result = prev - current; break;
-        case '*': result = prev * current; break;
-        case '/': 
-          if (current === 0) {
-            currentInput = '错误';
-            updateDisplay();
-            setTimeout(() => { clearDisplay(); }, 1000);
-            return;
-          }
-          result = prev / current; 
-          break;
-        default: return;
-      }
+// 日期
+function dateDiff() {
+  const a = new Date(document.getElementById('dateFrom').value);
+  const b = new Date(document.getElementById('dateTo').value);
+  if (!a || !b || isNaN(a) || isNaN(b)) return;
+  const days = Math.round((b - a) / 86400000);
+  document.getElementById('dateResult').textContent = `相差 ${days} 天`;
+  addHistory('日期', `${document.getElementById('dateFrom').value} → ${document.getElementById('dateTo').value} = ${days}天`);
+}
+function dateAdd() {
+  const base = new Date(document.getElementById('baseDate').value);
+  const days = parseInt(document.getElementById('addDays').value) || 0;
+  if (isNaN(base)) return;
+  base.setDate(base.getDate() + days);
+  const res = base.toISOString().slice(0,10);
+  document.getElementById('dateAddResult').textContent = res;
+  addHistory('日期', `${document.getElementById('baseDate').value} + ${days}天 = ${res}`);
+}
 
-      // 处理浮点数精度问题
-      result = Math.round(result * 1e10) / 1e10;
-      currentInput = result.toString();
-      operator = null;
-      shouldReset = true;
-      updateDisplay();
-    }
+// 历史
+function addHistory(type, text) {
+  let h = JSON.parse(localStorage.getItem('calcHistory') || '[]');
+  h.unshift({ type, text, time: new Date().toLocaleString() });
+  if (h.length > 50) h.pop();
+  localStorage.setItem('calcHistory', JSON.stringify(h));
+}
+function renderHistory() {
+  const h = JSON.parse(localStorage.getItem('calcHistory') || '[]');
+  document.getElementById('historyList').innerHTML = h.map(i =>
+    `<div class="history-item"><strong>${i.type}</strong> ${i.text}<br><small>${i.time}</small></div>`
+  ).join('') || '<div style="color:#888;text-align:center">暂无记录</div>';
+}
+function clearHistory() {
+  if (confirm('确定清空全部历史？')) {
+    localStorage.removeItem('calcHistory');
+    renderHistory();
+  }
+}
 
-    function clearDisplay() {
-      currentInput = '0';
-      previousInput = '';
-      operator = null;
-      shouldReset = false;
-      updateDisplay();
-    }
+// 键盘
+document.addEventListener('keydown', e => {
+  if (document.getElementById('calc').classList.contains('active')) {
+    if (e.key >= '0' && e.key <= '9') inputNum(e.key);
+    if (e.key === '.') inputDot();
+    if ('+-*/'.includes(e.key)) setOp(e.key);
+    if (e.key === 'Enter' || e.key === '=') calculate();
+    if (e.key === 'Escape' || e.key === 'c') clearAll();
+  }
+});
 
-    // 键盘支持
-    document.addEventListener('keydown', (e) => {
-      if (e.key >= '0' && e.key <= '9') appendNumber(e.key);
-      if (e.key === '.') appendDot();
-      if (e.key === '+') appendOperator('+');
-      if (e.key === '-') appendOperator('-');
-      if (e.key === '*') appendOperator('*');
-      if (e.key === '/') appendOperator('/');
-      if (e.key === 'Enter' || e.key === '=') calculate();
-      if (e.key === 'Escape' || e.key === 'c' || e.key === 'C') clearDisplay();
-    });
-  </script>
+updateUnits();
+</script>
 </body>
 </html>
