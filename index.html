@@ -103,7 +103,6 @@
     <button onclick="switchView('history')">历史</button>
   </div>
 
-  <!-- 计算 -->
   <div id="calc" class="view active">
     <div class="display" id="display">0</div>
     <div class="buttons">
@@ -129,7 +128,6 @@
     </div>
   </div>
 
-  <!-- 换算 -->
   <div id="convert" class="view">
     <select id="unitType" onchange="updateUnits()">
       <option value="length">长度</option>
@@ -149,7 +147,6 @@
     <button class="btn" style="width:100%;margin-top:10px" onclick="swapUnits()">⇄ 互换</button>
   </div>
 
-  <!-- 日期 -->
   <div id="date" class="view">
     <label>起始日期</label>
     <input type="date" id="dateFrom">
@@ -167,7 +164,6 @@
     <div id="dateAddResult" style="color:#fff;text-align:center;font-size:18px;margin-top:8px"></div>
   </div>
 
-  <!-- 历史 -->
   <div id="history" class="view">
     <button class="btn clear" style="width:100%;margin-bottom:10px" onclick="clearHistory()">清空历史</button>
     <div id="historyList"></div>
@@ -183,7 +179,7 @@ const units = {
   volume: { L:1, mL:0.001, m3:1000, gal:3.78541 }
 };
 
-let current = '0', op = null, prev = null, reset = false;
+let current = '0', op = null, prev = null, reset = false, expression = '';
 const display = document.getElementById('display');
 
 function switchView(id) {
@@ -195,45 +191,107 @@ function switchView(id) {
   if (id === 'convert') updateUnits();
 }
 
+function updateDisplay() {
+  if (expression && !reset) {
+    display.textContent = expression + current;
+  } else if (expression) {
+    display.textContent = expression;
+  } else {
+    display.textContent = current;
+  }
+}
+
 function inputNum(n) {
-  if (reset || current === '0') { current = n; reset = false; }
-  else current += n;
-  display.textContent = current;
+  if (reset) {
+    current = n;
+    reset = false;
+    expression = '';
+  } else if (current === '0') {
+    current = n;
+  } else {
+    current += n;
+  }
+  updateDisplay();
 }
+
 function inputDot() {
-  if (reset) { current = '0.'; reset = false; }
-  else if (!current.includes('.')) current += '.';
-  display.textContent = current;
+  if (reset) {
+    current = '0.';
+    reset = false;
+    expression = '';
+  } else if (!current.includes('.')) {
+    current += '.';
+  }
+  updateDisplay();
 }
+
 function setOp(o) {
-  if (op && !reset) calculate();
+  if (op && !reset) {
+    calculate(true);
+  }
+  const symbol = { '+': '+', '-': '−', '*': '×', '/': '÷' }[o] || o;
+  expression = current + symbol;
   prev = parseFloat(current);
   op = o;
   reset = true;
+  updateDisplay();
 }
-function calculate() {
-  if (!op || reset) return;
-  const a = prev, b = parseFloat(current);
+
+function calculate(keepGoing = false) {
+  if (!op) return;
+  const a = prev;
+  const b = parseFloat(current);
   let r;
   if (op === '+') r = a + b;
   else if (op === '-') r = a - b;
   else if (op === '*') r = a * b;
   else if (op === '/') {
-    if (b === 0) { display.textContent = '错误'; setTimeout(clearAll, 800); return; }
+    if (b === 0) {
+      display.textContent = '错误';
+      setTimeout(clearAll, 800);
+      return;
+    }
     r = a / b;
   }
   r = Math.round(r * 1e10) / 1e10;
-  addHistory('计算', `${a} ${op} ${b} = ${r}`);
-  current = String(r);
-  display.textContent = current;
-  op = null;
-  reset = true;
-}
-function clearAll() { current = '0'; op = null; prev = null; reset = false; display.textContent = '0'; }
-function toggleSign() { current = String(-parseFloat(current)); display.textContent = current; }
-function percent() { current = String(parseFloat(current)/100); display.textContent = current; }
+  const symbol = { '+': '+', '-': '−', '*': '×', '/': '÷' }[op] || op;
+  const fullExpr = `${a}${symbol}${b}`;
+  addHistory('计算', `${fullExpr} = ${r}`);
 
-// 换算
+  if (keepGoing) {
+    current = String(r);
+    expression = current;
+  } else {
+    current = String(r);
+    expression = '';
+    display.textContent = current;
+    op = null;
+    reset = true;
+    return;
+  }
+  op = null;
+  reset = false;
+}
+
+function clearAll() {
+  current = '0';
+  op = null;
+  prev = null;
+  reset = false;
+  expression = '';
+  display.textContent = '0';
+}
+
+function toggleSign() {
+  current = String(-parseFloat(current));
+  updateDisplay();
+}
+
+function percent() {
+  current = String(parseFloat(current) / 100);
+  updateDisplay();
+}
+
 function updateUnits() {
   const type = document.getElementById('unitType').value;
   const sel1 = document.getElementById('fromUnit');
@@ -266,7 +324,6 @@ function swapUnits() {
   convert();
 }
 
-// 日期
 function dateDiff() {
   const a = new Date(document.getElementById('dateFrom').value);
   const b = new Date(document.getElementById('dateTo').value);
@@ -285,7 +342,6 @@ function dateAdd() {
   addHistory('日期', `${document.getElementById('baseDate').value} + ${days}天 = ${res}`);
 }
 
-// 历史
 function addHistory(type, text) {
   let h = JSON.parse(localStorage.getItem('calcHistory') || '[]');
   h.unshift({ type, text, time: new Date().toLocaleString() });
@@ -305,12 +361,14 @@ function clearHistory() {
   }
 }
 
-// 键盘
 document.addEventListener('keydown', e => {
   if (document.getElementById('calc').classList.contains('active')) {
     if (e.key >= '0' && e.key <= '9') inputNum(e.key);
     if (e.key === '.') inputDot();
-    if ('+-*/'.includes(e.key)) setOp(e.key);
+    if (e.key === '+') setOp('+');
+    if (e.key === '-') setOp('-');
+    if (e.key === '*') setOp('*');
+    if (e.key === '/') setOp('/');
     if (e.key === 'Enter' || e.key === '=') calculate();
     if (e.key === 'Escape' || e.key === 'c') clearAll();
   }
