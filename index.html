@@ -205,7 +205,7 @@ function inputNum(n) {
   if (reset) {
     current = n;
     reset = false;
-    expression = '';
+    // 保留前面的运算式，不要清空 expression
   } else if (current === '0') {
     current = n;
   } else {
@@ -218,7 +218,6 @@ function inputDot() {
   if (reset) {
     current = '0.';
     reset = false;
-    expression = '';
   } else if (!current.includes('.')) {
     current += '.';
   }
